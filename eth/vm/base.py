@@ -667,6 +667,16 @@ class VM(Configurable, VirtualMachineAPI):
                 f"does not match expected value: {tx_root_hash!r}"
             )
 
+        # Pre-Shanghai headers expose no withdrawals root (None) and skip this check.
+        withdrawals_root = getattr(block.header, "withdrawals_root", None)
+        if withdrawals_root is not None:
+            withdrawals_root_hash, _ = make_trie_root_and_nodes(block.withdrawals)
+            if withdrawals_root_hash != withdrawals_root:
+                raise ValidationError(
+                    f"Block's withdrawals_root ({block.header.withdrawals_root!r}) "
+                    f"does not match expected value: {withdrawals_root_hash!r}"
+                )
+
         if len(block.uncles) > MAX_UNCLES:
             raise ValidationError(
                 f"Blocks may have a maximum of {MAX_UNCLES} uncles.  "
